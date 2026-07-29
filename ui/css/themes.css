@@ -1,0 +1,53 @@
+/* Palette tokens. JS resolves the user's theme choice ("system" follows the
+   OS via matchMedia) and stamps a concrete data-theme on <html>; everything
+   below keys off that. The media query only covers the instant before boot.
+
+   Only --c-bg, --c-ink, and --c-shadow are set per theme; every other tone
+   is mixed from the first two, so user-customized background/text colors
+   (applied by JS as inline --c-bg/--c-ink) restyle the whole app coherently.
+   Keep the anchor values in sync with THEME_DEFAULTS in js/prefs.js. */
+
+:root {
+  --c-bg: #fbfbfa;
+  --c-ink: #23272e;
+  --c-shadow: rgba(20, 22, 26, 0.14);
+
+  /* Accent pairs; --accent is selected from these per theme below. */
+  --accent-light-val: #4f5bd5;
+  --accent-dark-val: #8a93f0;
+}
+
+:root[data-accent="indigo"] { --accent-light-val: #4f5bd5; --accent-dark-val: #8a93f0; }
+:root[data-accent="teal"]   { --accent-light-val: #0f7b6c; --accent-dark-val: #4cc2b0; }
+:root[data-accent="rose"]   { --accent-light-val: #c4326b; --accent-dark-val: #ef7fab; }
+:root[data-accent="amber"]  { --accent-light-val: #a35a06; --accent-dark-val: #e0a458; }
+:root[data-accent="green"]  { --accent-light-val: #2e7d32; --accent-dark-val: #7cc47f; }
+
+:root {
+  --accent: var(--accent-light-val);
+  --accent-wash: color-mix(in srgb, var(--accent) 9%, transparent);
+
+  /* Derived tones */
+  --c-surface: color-mix(in srgb, var(--c-ink) 6%, var(--c-bg));
+  --c-ink-soft: color-mix(in srgb, var(--c-ink) 72%, var(--c-bg));
+  --c-border: color-mix(in srgb, var(--c-ink) 14%, transparent);
+}
+
+:root[data-theme="dark"] {
+  --c-bg: #1b1e24;
+  --c-ink: #e3e5e8;
+  --c-shadow: rgba(0, 0, 0, 0.5);
+  --accent: var(--accent-dark-val);
+  --accent-wash: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+/* Pre-boot only: keep the window background right before JS applies prefs. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --c-bg: #1b1e24;
+  }
+}
+
+html {
+  background: var(--c-bg);
+}
