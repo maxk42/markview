@@ -134,9 +134,17 @@
     <button id="search-close" type="button" aria-label="Close search">&#215;</button>
   </div>
 
-  <div id="imgmenu" class="context-menu" hidden>
-    <button id="imgmenu-save" type="button">Save Image As&#8230;</button>
-    <button id="imgmenu-copy" type="button">Copy Image</button>
+  <div id="ctxmenu" class="context-menu" hidden>
+    <div id="ctxmenu-img-items">
+      <button id="ctxmenu-save" type="button">Save Image As&#8230;</button>
+      <button id="ctxmenu-copy" type="button">Copy Image</button>
+      <hr />
+    </div>
+    <div id="ctxmenu-text-items">
+      <button id="ctxmenu-copytext" type="button">Copy</button>
+      <hr />
+    </div>
+    <button id="ctxmenu-edit" type="button">Edit File</button>
   </div>
 
   <div id="drop-overlay" hidden><span>Drop to read</span></div>

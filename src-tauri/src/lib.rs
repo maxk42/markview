@@ -165,6 +165,7 @@ pub fn run() {
             commands::get_prefs,
             commands::set_prefs,
             commands::open_external,
+            commands::edit_file,
             commands::frontend_log,
             commands::get_history,
             commands::clear_history,

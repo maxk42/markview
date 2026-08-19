@@ -20,7 +20,7 @@ async function boot() {
   wireHistory();
   wireSearch();
   wireDragDrop();
-  wireImageContextMenu();
+  wireContextMenu();
   document.getElementById('screenshot-btn').addEventListener('click', exportPng);
   await wireEvents();
   document.body.classList.remove('booting');
@@ -503,21 +503,30 @@ function printDocument() {
   setTimeout(restore, 60000); /* fallback if afterprint never fires */
 }
 
-/* ---------- image context menu ---------- */
+/* ---------- document context menu ---------- */
 
-function wireImageContextMenu() {
-  const menu = document.getElementById('imgmenu');
+function wireContextMenu() {
+  const menu = document.getElementById('ctxmenu');
   let targetImg = null;
+  let targetText = '';
 
-  document.getElementById('doc').addEventListener('contextmenu', (e) => {
-    const img = e.target.closest('img');
-    if (!img) return; /* keep the default menu for text (copy works there) */
+  document.querySelector('main').addEventListener('contextmenu', (e) => {
+    if (!currentTab()) return; /* welcome screen — nothing to edit */
     e.preventDefault();
-    targetImg = img;
+    targetImg = e.target.closest('img');
+    /* macOS WebKit selects the word under the pointer before this event
+       fires, so a live selection is the norm on text, not a deliberate act. */
+    const selection = window.getSelection();
+    targetText = !targetImg && selection ? selection.toString() : '';
+    document.getElementById('ctxmenu-img-items').hidden = !targetImg;
+    document.getElementById('ctxmenu-text-items').hidden = !targetText.trim();
     menu.hidden = false;
     menu.style.left = `${Math.min(e.clientX, window.innerWidth - menu.offsetWidth - 8)}px`;
     menu.style.top = `${Math.min(e.clientY, window.innerHeight - menu.offsetHeight - 8)}px`;
   });
+  menu.addEventListener('contextmenu', (e) => e.preventDefault());
+  /* Don't let clicks on the menu collapse the document selection. */
+  menu.addEventListener('mousedown', (e) => e.preventDefault());
 
   const hide = () => {
     menu.hidden = true;
@@ -528,7 +537,25 @@ function wireImageContextMenu() {
     if (e.key === 'Escape') hide();
   });
 
-  document.getElementById('imgmenu-save').addEventListener('click', async () => {
+  document.getElementById('ctxmenu-copytext').addEventListener('click', async () => {
+    const selection = window.getSelection();
+    /* execCommand copies the live selection with rich-text flavors; fall
+       back to plain text captured when the menu opened. */
+    if (selection && !selection.isCollapsed && document.execCommand('copy')) return;
+    try {
+      await navigator.clipboard.writeText(targetText);
+    } catch (e) {
+      showToast(`Could not copy: ${e}`);
+    }
+  });
+
+  document.getElementById('ctxmenu-edit').addEventListener('click', () => {
+    const tab = currentTab();
+    if (!tab) return;
+    invoke('edit_file', { path: tab.path }).catch((e) => showToast(String(e)));
+  });
+
+  document.getElementById('ctxmenu-save').addEventListener('click', async () => {
     if (!targetImg) return;
     try {
       const dataUrl = await imageDataUrl(targetImg);
@@ -541,7 +568,7 @@ function wireImageContextMenu() {
     }
   });
 
-  document.getElementById('imgmenu-copy').addEventListener('click', async () => {
+  document.getElementById('ctxmenu-copy').addEventListener('click', async () => {
     if (!targetImg) return;
     try {
       const blob = await imagePngBlob(targetImg);

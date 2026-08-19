@@ -104,8 +104,8 @@ pub fn show_open_dialog(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         dialog = dialog.set_parent(&window);
     }
-    dialog.pick_file(move |picked| {
-        if let Some(file) = picked {
+    dialog.pick_files(move |picked| {
+        for file in picked.unwrap_or_default() {
             if let Ok(path) = file.into_path() {
                 open_and_emit(&handle, &path);
             }
@@ -392,6 +392,27 @@ pub fn save_image(app: AppHandle, data_url: String, suggested_name: String) {
 #[tauri::command]
 pub fn frontend_log(message: String) {
     eprintln!("[markview:js] {message}");
+}
+
+/// Opens the file in the user's default text editor. `open -t` asks
+/// LaunchServices for the text-editor handler; a plain `open` would use the
+/// default app for .md files, which may be MarkView itself.
+#[tauri::command]
+pub async fn edit_file(path: String) -> Result<(), String> {
+    let resolved = Path::new(&path)
+        .canonicalize()
+        .map_err(|e| format!("Cannot edit {path}: {e}"))?;
+    let output = std::process::Command::new("open")
+        .arg("-t")
+        .arg(&resolved)
+        .output()
+        .map_err(|e| format!("Could not launch editor: {e}"))?;
+    if output.status.success() {
+        Ok(())
+    } else {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        Err(format!("Could not open editor: {}", stderr.trim()))
+    }
 }
 
 #[tauri::command]
